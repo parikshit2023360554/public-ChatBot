@@ -2,6 +2,17 @@ const pool = require('./db');
 
 async function ensureSchema() {
   try {
+    // Ensure users table exists
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        email VARCHAR(255) NOT NULL UNIQUE,
+        username VARCHAR(50) UNIQUE,
+        password_hash VARCHAR(255) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
     const [cols] = await pool.query(`
       SELECT 1
       FROM INFORMATION_SCHEMA.COLUMNS
@@ -10,6 +21,17 @@ async function ensureSchema() {
     if (cols.length === 0) {
       await pool.query(`ALTER TABLE users ADD COLUMN username VARCHAR(50) UNIQUE`);
     }
+
+    // Ensure public messages table exists
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS messages (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        content VARCHAR(250) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      )
+    `);
 
     await pool.query(`
       CREATE TABLE IF NOT EXISTS private_messages (
